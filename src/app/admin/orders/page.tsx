@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/db';
 import OrdersManager from '@/components/OrdersManager';
+import type { Order } from '@/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -8,10 +9,13 @@ export default async function OrdersPage() {
     include: { items: true },
     orderBy: { createdAt: 'desc' },
   });
-  // Сериализуем даты в строки для клиентского компонента
-  const serialized = orders.map((o) => ({
+
+  const serialized: Order[] = orders.map((o) => ({
     ...o,
-    createdAt: o.createdAt.toISOString(),
+    createdAt: o.createdAt.toISOString() as any,
+    status: o.status as any,
+    items: o.items,
   }));
+
   return <OrdersManager orders={serialized} />;
 }

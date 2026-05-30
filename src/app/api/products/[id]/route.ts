@@ -1,38 +1,46 @@
-import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
+import { logger } from '@/lib/logger';
+import { UpdateProductSchema } from '@/lib/validators';
+import { success, error, handleZodError, handleServerError } from '@/lib/api-utils';
+import { ZodError } from 'zod';
 
-// Обновление товара (цена, остаток, и т.д.)
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const id = Number((await params).id);
-    const b = await req.json();
-    const data: Record<string, unknown> = {};
+    if (!id) return error('Product ID обязателен', undefined, 400);
 
-    if (b.name !== undefined) data.name = String(b.name);
-    if (b.description !== undefined) data.description = String(b.description);
-    if (b.price !== undefined) data.price = Math.max(0, Math.floor(Number(b.price)));
-    if (b.costPrice !== undefined) data.costPrice = Math.max(0, Math.floor(Number(b.costPrice)));
-    if (b.stock !== undefined) data.stock = Math.max(0, Math.floor(Number(b.stock)));
-    if (b.imageUrl !== undefined) data.imageUrl = String(b.imageUrl);
-    if (b.categoryId !== undefined) data.categoryId = Number(b.categoryId);
-    if (b.active !== undefined) data.active = Boolean(b.active);
+    const body = await req.json();
+    const validated = UpdateProductSchema.parse(body);
 
-    const product = await prisma.product.update({ where: { id }, data });
-    return NextResponse.json(product);
-  } catch (e) {
-    console.error(e);
-    return NextResponse.json({ error: 'Ошибка сервера' }, { status: 500 });
+    const product = await prisma.product.update({
+      where: { id },
+      data: validated,
+      include: { category: true },
+    });
+
+    logger.info(`Product updated: #${id}`, { name: product.name });
+    return success(product);
+  } catch (err) {
+    if (err instanceof ZodError) {
+      return handleZodError(err);
+    }
+    return handleServerError(err);
   }
 }
 
 export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const id = Number((await params).id);
-    // мягкое удаление — снимаем с витрины, чтобы не порвать историю продаж
-    await prisma.product.update({ where: { id }, data: { active: false } });
-    return NextResponse.json({ ok: true });
-  } catch (e) {
-    console.error(e);
-    return NextResponse.json({ error: 'Ошибка сервера' }, { status: 500 });
+    if (!id) return error('Product ID обязателен', undefined, 400);
+
+    await prisma.product.update({
+      where: { id },
+      data: { active: false },
+    });
+
+    logger.info(`Product deactivated: #${id}`);
+    return success({ ok: true });
+  } catch (err) {
+    return handleServerError(err);
   }
 }

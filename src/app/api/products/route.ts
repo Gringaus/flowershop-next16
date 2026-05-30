@@ -1,5 +1,9 @@
-import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
+import { logger } from '@/lib/logger';
+import { CreateProductSchema } from '@/lib/validators';
+import { success, error, handleZodError, handleServerError } from '@/lib/api-utils';
+import { DEFAULT_PRODUCT_IMAGE } from '@/lib/constants';
+import { ZodError } from 'zod';
 
 function slugify(s: string) {
   return s
@@ -10,44 +14,63 @@ function slugify(s: string) {
     .slice(0, 60) || `tovar-${Date.now()}`;
 }
 
-export async function GET() {
-  const products = await prisma.product.findMany({
-    include: { category: true },
-    orderBy: { name: 'asc' },
-  });
-  return NextResponse.json(products);
+export async function GET(req: Request) {
+  try {
+    const { searchParams } = new URL(req.url);
+    const categoryId = searchParams.get('categoryId');
+    const search = searchParams.get('q');
+
+    const where: any = { active: true };
+    if (categoryId) where.categoryId = parseInt(categoryId);
+    if (search) {
+      where.OR = [
+        { name: { contains: search, mode: 'insensitive' } },
+        { description: { contains: search, mode: 'insensitive' } },
+      ];
+    }
+
+    const products = await prisma.product.findMany({
+      where,
+      include: { category: true },
+      orderBy: { name: 'asc' },
+    });
+
+    return success(products);
+  } catch (err) {
+    return handleServerError(err);
+  }
 }
 
-// Создание нового товара из админки
 export async function POST(req: Request) {
   try {
-    const b = await req.json();
-    const name = String(b.name ?? '').trim();
-    if (!name) return NextResponse.json({ error: 'Название обязательно' }, { status: 400 });
+    const body = await req.json();
+    const validated = CreateProductSchema.parse(body);
 
-    let slug = slugify(name);
-    // гарантируем уникальность slug
+    let slug = slugify(validated.name);
     const exists = await prisma.product.findUnique({ where: { slug } });
     if (exists) slug = `${slug}-${Date.now().toString().slice(-4)}`;
 
     const product = await prisma.product.create({
       data: {
-        name,
+        name: validated.name,
         slug,
-        description: String(b.description ?? ''),
-        price: Math.max(0, Math.floor(Number(b.price) || 0)),
-        costPrice: Math.max(0, Math.floor(Number(b.costPrice) || 0)),
-        stock: Math.max(0, Math.floor(Number(b.stock) || 0)),
-        imageUrl:
-          String(b.imageUrl ?? '') ||
-          'https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=900&q=80',
-        categoryId: Number(b.categoryId),
-        active: b.active !== false,
+        description: validated.description,
+        price: validated.price,
+        costPrice: validated.costPrice,
+        stock: validated.stock,
+        imageUrl: validated.imageUrl || DEFAULT_PRODUCT_IMAGE,
+        categoryId: validated.categoryId,
+        active: validated.active,
       },
+      include: { category: true },
     });
-    return NextResponse.json(product);
-  } catch (e) {
-    console.error(e);
-    return NextResponse.json({ error: 'Ошибка сервера' }, { status: 500 });
+
+    logger.info(`Product created: ${product.name}`, { id: product.id, price: product.price });
+    return success(product);
+  } catch (err) {
+    if (err instanceof ZodError) {
+      return handleZodError(err);
+    }
+    return handleServerError(err);
   }
 }

@@ -88,6 +88,24 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* Отслеживание заказа */}
+      <section className="mx-auto mt-16 max-w-6xl px-5">
+        <div className="rounded-xl2 border border-moss/20 bg-moss/5 p-8 text-center md:p-12">
+          <p className="text-sm font-medium text-moss">Уже заказали?</p>
+          <h2 className="mt-2 font-display text-2xl font-semibold text-moss md:text-3xl">
+            Отследите ваш заказ
+          </h2>
+          <p className="mt-2 text-ink/60">
+            Введите номер телефона, чтобы узнать статус доставки
+          </p>
+          <div className="mt-6">
+            <Link href="/orders" className="btn-primary">
+              Отследить заказ
+            </Link>
+          </div>
+        </div>
+      </section>
+
       {/* Преимущества / доставка */}
       <section id="delivery" className="mx-auto mt-20 max-w-6xl px-5">
         <div className="grid gap-5 rounded-xl2 bg-moss p-8 text-paper md:grid-cols-3 md:p-12">

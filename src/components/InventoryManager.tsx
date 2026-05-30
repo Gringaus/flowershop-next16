@@ -1,22 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 import { formatPrice, LOW_STOCK_THRESHOLD } from '@/lib/utils';
-
-type Product = {
-  id: number;
-  name: string;
-  price: number;
-  costPrice: number;
-  stock: number;
-  active: boolean;
-  imageUrl: string;
-  category: { id: number; name: string };
-  categoryId: number;
-};
-
-type Category = { id: number; name: string };
+import { logger } from '@/lib/logger';
+import type { Product, Category } from '@/types';
 
 export default function InventoryManager({
   products,
@@ -28,23 +17,34 @@ export default function InventoryManager({
   const router = useRouter();
   const [busy, setBusy] = useState<number | null>(null);
   const [showForm, setShowForm] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const patch = async (id: number, data: Record<string, unknown>) => {
+  const patch = useCallback(async (id: number, data: Record<string, unknown>) => {
     setBusy(id);
+    setError(null);
     try {
-      await fetch(`/api/products/${id}`, {
+      const res = await fetch(`/api/products/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
       });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error || 'Ошибка при обновлении товара');
+      }
       router.refresh();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Неизвестная ошибка';
+      logger.error(`Failed to update product #${id}`, err);
+      setError(msg);
     } finally {
       setBusy(null);
     }
-  };
+  }, [router]);
 
-  const adjustStock = (p: Product, delta: number) =>
-    patch(p.id, { stock: Math.max(0, p.stock + delta) });
+  const adjustStock = useCallback((p: Product, delta: number) =>
+    patch(p.id, { stock: Math.max(0, p.stock + delta) })
+  , [patch]);
 
   const lowCount = products.filter((p) => p.active && p.stock <= LOW_STOCK_THRESHOLD).length;
 
@@ -64,6 +64,13 @@ export default function InventoryManager({
           {showForm ? 'Закрыть' : '+ Добавить товар'}
         </button>
       </header>
+
+      {error && (
+        <div className="card mb-4 bg-terra/10 p-4 text-terra">
+          {error}
+          <button onClick={() => setError(null)} className="float-right text-terra/50 hover:text-terra">✕</button>
+        </div>
+      )}
 
       {showForm && (
         <ProductForm
@@ -94,16 +101,17 @@ export default function InventoryManager({
                   <tr key={p.id} className={busy === p.id ? 'opacity-50' : ''}>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
+                        <Image
                           src={p.imageUrl}
-                          alt=""
+                          alt={p.name}
+                          width={40}
+                          height={40}
                           className="h-10 w-10 rounded-lg object-cover"
                         />
                         <span className="font-medium text-ink">{p.name}</span>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-ink/60">{p.category.name}</td>
+                    <td className="px-4 py-3 text-ink/60">{p.category?.name || 'N/A'}</td>
                     <td className="px-4 py-3 text-right">
                       <input
                         type="number"
@@ -182,13 +190,21 @@ function ProductForm({
     description: '',
   });
   const [saving, setSaving] = useState(false);
-  const upd = (k: string, v: string) => setF((s) => ({ ...s, [k]: v }));
+  const [error, setError] = useState<string | null>(null);
+
+  const upd = useCallback((k: string, v: string) =>
+    setF((s) => ({ ...s, [k]: v }))
+  , []);
 
   const save = async () => {
-    if (!f.name.trim()) return alert('Укажите название');
+    if (!f.name.trim()) {
+      setError('Укажите название товара');
+      return;
+    }
     setSaving(true);
+    setError(null);
     try {
-      await fetch('/api/products', {
+      const res = await fetch('/api/products', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -201,7 +217,16 @@ function ProductForm({
           description: f.description,
         }),
       });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error || 'Ошибка при создании товара');
+      }
+      logger.info('Product created successfully');
       onDone();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Неизвестная ошибка';
+      logger.error('Failed to create product', err);
+      setError(msg);
     } finally {
       setSaving(false);
     }
@@ -209,6 +234,11 @@ function ProductForm({
 
   return (
     <div className="card mb-6 grid gap-4 p-6 md:grid-cols-2">
+      {error && (
+        <div className="md:col-span-2 bg-terra/10 p-3 text-terra text-sm rounded">
+          {error}
+        </div>
+      )}
       <div className="md:col-span-2">
         <label className="label">Название *</label>
         <input className="input" value={f.name} onChange={(e) => upd('name', e.target.value)} />

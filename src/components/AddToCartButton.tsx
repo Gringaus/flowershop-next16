@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useCart } from '@/context/CartContext';
+import { Toast } from './Toast';
 
 type Props = {
   product: { id: number; name: string; price: number; imageUrl: string };
@@ -11,17 +12,31 @@ type Props = {
 
 export default function AddToCartButton({ product, className, label = 'В корзину' }: Props) {
   const { add } = useCart();
-  const [added, setAdded] = useState(false);
+  const [showToast, setShowToast] = useState(false);
 
   const handle = () => {
-    add(product);
-    setAdded(true);
-    setTimeout(() => setAdded(false), 1400);
+    add({
+      id: product.id,
+      name: product.name,
+      price: product.price,
+      imageUrl: product.imageUrl,
+    });
+    setShowToast(true);
   };
 
   return (
-    <button onClick={handle} className={className ?? 'btn-terra w-full'}>
-      {added ? '✓ Добавлено' : label}
-    </button>
+    <>
+      <button onClick={handle} className={className ?? 'btn-terra w-full'}>
+        {label}
+      </button>
+
+      {showToast && (
+        <Toast
+          message="✓ Товар добавлен в корзину"
+          type="success"
+          onClose={() => setShowToast(false)}
+        />
+      )}
+    </>
   );
 }
