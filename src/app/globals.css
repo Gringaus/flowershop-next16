@@ -1,0 +1,86 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-body: 'Manrope', system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-cream text-ink font-body antialiased;
+  }
+  h1, h2, h3, h4 {
+    @apply font-display;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3
+           text-sm font-semibold transition-all duration-200 disabled:opacity-50
+           disabled:cursor-not-allowed;
+  }
+  .btn-primary {
+    @apply btn bg-moss text-paper hover:bg-moss-dark shadow-soft hover:shadow-lift;
+  }
+  .btn-terra {
+    @apply btn bg-terra text-paper hover:bg-terra-dark shadow-soft;
+  }
+  .btn-ghost {
+    @apply btn bg-transparent text-moss border border-moss/30 hover:bg-moss/5;
+  }
+  .card {
+    @apply rounded-xl2 bg-paper shadow-soft border border-ink/5;
+  }
+  .input {
+    @apply w-full rounded-xl border border-ink/15 bg-paper px-4 py-2.5 text-sm
+           outline-none transition focus:border-moss focus:ring-2 focus:ring-moss/15;
+  }
+  .label {
+    @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-ink/60;
+  }
+  .badge {
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold;
+  }
+}
+
+/* Тонкая текстура «бумаги» */
+.bg-grain {
+  background-image: radial-gradient(rgba(47, 74, 55, 0.04) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* Скрытие стрелок у number-инпутов в POS */
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-up {
+  animation: fadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Печать кассового чека: скрываем всё, кроме чека */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #receipt-print,
+  #receipt-print * {
+    visibility: visible;
+  }
+  #receipt-print {
+    position: fixed;
+    inset: 0;
+    margin: 0 auto;
+    padding: 16px;
+    width: 80mm;
+  }
+}
