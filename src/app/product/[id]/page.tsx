@@ -8,6 +8,7 @@ import AddToCartButton from '@/components/AddToCartButton';
 import ProductCard from '@/components/ProductCard';
 import ProductReviews from '@/components/ProductReviews';
 import ReviewForm from '@/components/ReviewForm';
+import RelatedProducts from '@/components/RelatedProducts';
 import { generateProductMetadata, generateProductJsonLd } from '@/lib/seo';
 import { formatPrice, LOW_STOCK_THRESHOLD } from '@/lib/utils';
 
@@ -114,14 +115,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
 
         {related.length > 0 && (
           <section className="mt-20">
-            <h2 className="mb-6 font-display text-2xl font-semibold text-moss">
-              Похожие товары
-            </h2>
-            <div className="grid grid-cols-2 gap-5 md:grid-cols-4">
-              {related.map((p) => (
-                <ProductCard key={p.id} product={p} />
-              ))}
-            </div>
+            <RelatedProducts products={related} />
           </section>
         )}
 
