@@ -7,3 +7,6 @@ out
 prisma/dev.db
 prisma/migrations/dev
 .DS_Store
+
+# clerk configuration (can include secrets)
+/.clerk/

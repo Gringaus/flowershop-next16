@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { UserButton } from '@clerk/nextjs';
+import LogoutButton from './logout-button';
 
 const NAV = [
   { href: '/admin', label: 'Дашборд', icon: '📊' },
@@ -24,7 +24,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             </div>
           </div>
           <div className="lg:hidden">
-            <UserButton />
+            <LogoutButton />
           </div>
         </div>
         <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:gap-1 lg:overflow-visible lg:px-3 lg:pb-0">
@@ -40,7 +40,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <div className="hidden space-y-3 border-t border-paper/10 px-6 py-4 lg:block">
-          <UserButton />
+          <LogoutButton />
           <Link href="/" className="block text-xs text-paper/60 hover:text-paper">
             ← Вернуться на сайт
           </Link>
