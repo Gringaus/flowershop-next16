@@ -2,6 +2,7 @@ import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
 import { CreateOrderSchema, UpdateOrderSchema } from '@/lib/validators';
 import { success, error, handleZodError, handleServerError } from '@/lib/api-utils';
+import { sendOrderConfirmation, sendAdminNotification, sendOrderStatusUpdate } from '@/lib/email';
 import { ZodError } from 'zod';
 
 export async function POST(req: Request) {
@@ -56,6 +57,26 @@ export async function POST(req: Request) {
     });
 
     logger.info(`Order created: #${order.id}`, { total, itemsCount: orderItems.length });
+
+    const itemNames = orderItems.map((i) => ({ name: i.productName, qty: i.qty, price: i.price }));
+
+    sendOrderConfirmation(
+      validated.phone,
+      order.id,
+      validated.customerName,
+      itemNames,
+      order.total,
+      validated.deliveryDate,
+    ).catch((err) => logger.error('Email send failed', err));
+
+    sendAdminNotification(
+      validated.customerName,
+      validated.phone,
+      order.id,
+      order.total,
+      orderItems.length,
+    ).catch((err) => logger.error('Admin email send failed', err));
+
     return success({ id: order.id, total: order.total, createdAt: order.createdAt });
   } catch (err) {
     if (err instanceof ZodError) {
@@ -85,6 +106,23 @@ export async function PATCH(req: Request) {
     });
 
     logger.info(`Order status updated: #${id} -> ${validated.status}`);
+
+    const statusLabels: Record<string, string> = {
+      new: '🆕 Новый заказ',
+      confirmed: '✅ Подтвержден',
+      assembling: '🔧 Собирается',
+      delivering: '🚚 В доставке',
+      done: '✨ Доставлен',
+      cancelled: '❌ Отменён',
+    };
+
+    sendOrderStatusUpdate(
+      updated.phone,
+      updated.id,
+      updated.status,
+      statusLabels[updated.status] || updated.status,
+    ).catch((err) => logger.error('Email send failed', err));
+
     return success({ id: updated.id, status: updated.status });
   } catch (err) {
     if (err instanceof ZodError) {

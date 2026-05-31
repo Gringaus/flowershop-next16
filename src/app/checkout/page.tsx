@@ -19,6 +19,7 @@ export default function CheckoutPage() {
     address: '',
     deliveryDate: '',
     comment: '',
+    paymentMethod: 'cash' as 'cash' | 'card',
   });
 
   const upd = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
@@ -39,14 +40,34 @@ export default function CheckoutPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          ...form,
+          customerName: form.customerName,
+          phone: form.phone,
+          address: form.address,
+          deliveryDate: form.deliveryDate,
+          comment: form.comment,
           items: items.map((i) => ({ productId: i.id, qty: i.qty })),
         }),
       });
       if (!res.ok) throw new Error('Ошибка сервера');
-      const data = await res.json();
+      const response = await res.json();
+      if (!response.success) throw new Error(response.error);
+
+      const orderId = response.data.id;
       clear();
-      router.push(`/order-success?id=${data.id}`);
+
+      if (form.paymentMethod === 'card') {
+        const paymentRes = await fetch('/api/payments/create', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ orderId }),
+        });
+        if (!paymentRes.ok) throw new Error('Ошибка платежа');
+        const paymentData = await paymentRes.json();
+        if (!paymentData.success) throw new Error(paymentData.error);
+        window.location.href = paymentData.data.payment.confirmationUrl;
+      } else {
+        router.push(`/order-success?id=${orderId}`);
+      }
     } catch (e) {
       setError('Не удалось оформить заказ. Попробуйте ещё раз.');
       setLoading(false);
@@ -112,6 +133,33 @@ export default function CheckoutPage() {
                   placeholder="Пожелания к букету, время доставки..."
                 />
               </div>
+
+              <div>
+                <label className="label">Способ оплаты</label>
+                <div className="space-y-2">
+                  <label className="flex items-center gap-3 rounded-lg border border-ink/10 p-3 cursor-pointer hover:bg-paper/50">
+                    <input
+                      type="radio"
+                      name="payment"
+                      value="cash"
+                      checked={form.paymentMethod === 'cash'}
+                      onChange={(e) => upd('paymentMethod', e.target.value)}
+                    />
+                    <span className="text-sm font-medium">💵 Наличные при доставке</span>
+                  </label>
+                  <label className="flex items-center gap-3 rounded-lg border border-ink/10 p-3 cursor-pointer hover:bg-paper/50">
+                    <input
+                      type="radio"
+                      name="payment"
+                      value="card"
+                      checked={form.paymentMethod === 'card'}
+                      onChange={(e) => upd('paymentMethod', e.target.value)}
+                    />
+                    <span className="text-sm font-medium">💳 Оплата картой онлайн</span>
+                  </label>
+                </div>
+              </div>
+
               {error && <p className="text-sm text-terra-dark">{error}</p>}
             </div>
 

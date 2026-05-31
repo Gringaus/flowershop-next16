@@ -37,16 +37,18 @@ model Product {
 
 // Онлайн-заказы с сайта
 model Order {
-  id           Int         @id @default(autoincrement())
-  customerName String
-  phone        String
-  address      String      @default("")
-  comment      String      @default("")
-  deliveryDate String      @default("")
-  status       String      @default("new") // new | confirmed | assembling | delivering | done | cancelled
-  total        Int
-  createdAt    DateTime    @default(now())
-  items        OrderItem[]
+  id            Int         @id @default(autoincrement())
+  customerName  String
+  phone         String
+  address       String      @default("")
+  comment       String      @default("")
+  deliveryDate  String      @default("")
+  status        String      @default("new") // new | confirmed | assembling | delivering | done | cancelled
+  paymentStatus String      @default("pending") // pending | paid | failed
+  paymentId     String      @default("") // YooKassa payment ID
+  total         Int
+  createdAt     DateTime    @default(now())
+  items         OrderItem[]
 }
 
 model OrderItem {
