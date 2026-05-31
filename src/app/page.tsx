@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { prisma } from '@/lib/db';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
@@ -6,8 +7,25 @@ import FeaturedCarousel from '@/components/FeaturedCarousel';
 import TestimonialCarousel from '@/components/TestimonialCarousel';
 import FAQAccordion from '@/components/FAQAccordion';
 import NewsletterSignup from '@/components/NewsletterSignup';
+import { generateOrganizationJsonLd } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = {
+  title: 'Флёр — авторские букеты с доставкой',
+  description: 'Авторские букеты и композиции со свежими цветами. Доставляем за 2 часа. Каждый день новые цветы из Нидерландов.',
+  keywords: 'букеты, цветы, доставка, свадебные букеты, корпоративные подарки',
+  openGraph: {
+    title: 'Флёр — авторские букеты',
+    description: 'Доставка цветов за 2 часа по городу',
+    type: 'website',
+    images: [{
+      url: 'https://images.unsplash.com/photo-1590080876-1c9b9c9d7f5c?w=1200&h=630&fit=crop',
+      width: 1200,
+      height: 630,
+    }],
+  },
+};
 
 export default async function HomePage() {
   const featured = await prisma.product.findMany({
@@ -117,6 +135,14 @@ export default async function HomePage() {
       <NewsletterSignup />
 
       <SiteFooter />
+
+      {/* JSON-LD Structured Data */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(generateOrganizationJsonLd()),
+        }}
+      />
     </>
   );
 }

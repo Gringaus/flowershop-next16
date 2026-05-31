@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import type { Metadata } from 'next';
 import { prisma } from '@/lib/db';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
@@ -7,7 +8,31 @@ import AddToCartButton from '@/components/AddToCartButton';
 import ProductCard from '@/components/ProductCard';
 import ProductReviews from '@/components/ProductReviews';
 import ReviewForm from '@/components/ReviewForm';
+import { generateProductMetadata, generateProductJsonLd } from '@/lib/seo';
 import { formatPrice, LOW_STOCK_THRESHOLD } from '@/lib/utils';
+
+export async function generateMetadata(
+  { params }: { params: Promise<{ id: string }> }
+): Promise<Metadata> {
+  const id = Number((await params).id);
+  if (Number.isNaN(id)) return {};
+
+  const product = await prisma.product.findUnique({
+    where: { id },
+    include: { category: true },
+  });
+
+  if (!product) return {};
+
+  return generateProductMetadata({
+    id: product.id,
+    name: product.name,
+    description: product.description,
+    price: product.price,
+    imageUrl: product.imageUrl,
+    category: product.category,
+  });
+}
 
 export const dynamic = 'force-dynamic';
 
@@ -116,6 +141,20 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
         </section>
       </main>
       <SiteFooter />
+
+      {/* JSON-LD Product Schema */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(generateProductJsonLd({
+            id: product.id,
+            name: product.name,
+            description: product.description,
+            price: product.price,
+            imageUrl: product.imageUrl,
+          })),
+        }}
+      />
     </>
   );
 }
