@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/db';
 import { formatPrice } from '@/lib/utils';
+import { ExportButtons } from '@/components/ExportButtons';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,10 +17,13 @@ export default async function ReportsPage() {
   weekAgo.setDate(now.getDate() - 6);
   weekAgo.setHours(0, 0, 0, 0);
 
-  const [sales, allSaleItems, posAgg, payments, products] = await Promise.all([
+  const [sales, orders, allSaleItems, posAgg, payments, products] = await Promise.all([
     prisma.sale.findMany({
       where: { createdAt: { gte: weekAgo } },
-      select: { total: true, createdAt: true },
+      include: { items: true },
+    }),
+    prisma.order.findMany({
+      include: { items: true },
     }),
     prisma.saleItem.findMany({ select: { productName: true, price: true, qty: true } }),
     prisma.sale.aggregate({ _sum: { total: true, discount: true }, _count: true }),
@@ -28,7 +32,7 @@ export default async function ReportsPage() {
       _sum: { total: true },
       _count: true,
     }),
-    prisma.product.findMany({ select: { name: true, price: true, costPrice: true } }),
+    prisma.product.findMany({ include: { category: true } }),
   ]);
 
   // Агрегируем строки продаж в JS: выручка = цена × количество
@@ -73,9 +77,28 @@ export default async function ReportsPage() {
 
   return (
     <div>
-      <header className="mb-8">
-        <h1 className="font-display text-3xl font-semibold text-moss">Отчёты и аналитика</h1>
-        <p className="mt-1 text-ink/60">Продажи через кассу.</p>
+      <header className="mb-8 flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="font-display text-3xl font-semibold text-moss">Отчёты и аналитика</h1>
+          <p className="mt-1 text-ink/60">Продажи через кассу и онлайн-заказы.</p>
+        </div>
+        <div className="space-y-2">
+          <p className="text-xs font-medium text-ink/50 uppercase">Экспорт данных</p>
+          <div className="flex flex-wrap gap-3">
+            <div className="text-sm">
+              <span className="block text-xs text-ink/60 mb-1">Продажи</span>
+              <ExportButtons type="sales" data={sales as any} />
+            </div>
+            <div className="text-sm">
+              <span className="block text-xs text-ink/60 mb-1">Заказы</span>
+              <ExportButtons type="orders" data={orders as any} />
+            </div>
+            <div className="text-sm">
+              <span className="block text-xs text-ink/60 mb-1">Товары</span>
+              <ExportButtons type="products" data={products as any} />
+            </div>
+          </div>
+        </div>
       </header>
 
       {/* KPI */}

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { formatPrice, LOW_STOCK_THRESHOLD } from '@/lib/utils';
 import { logger } from '@/lib/logger';
+import { ImageUpload } from './ImageUpload';
 import type { Product, Category } from '@/types';
 
 export default function InventoryManager({
@@ -264,7 +265,14 @@ function ProductForm({
         </select>
       </div>
       <div className="md:col-span-2">
-        <label className="label">Ссылка на изображение</label>
+        <label className="label mb-2">Изображение товара</label>
+        <ImageUpload
+          currentImageUrl={f.imageUrl}
+          onSuccess={(url) => upd('imageUrl', url)}
+        />
+      </div>
+      <div className="md:col-span-2">
+        <label className="label text-xs text-ink/50">или введите ссылку вручную</label>
         <input className="input" value={f.imageUrl} onChange={(e) => upd('imageUrl', e.target.value)} placeholder="https://..." />
       </div>
       <div className="md:col-span-2">
