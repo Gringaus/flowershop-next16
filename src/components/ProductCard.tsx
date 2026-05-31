@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { formatPrice } from '@/lib/utils';
 import { QuantityPicker } from './QuantityPicker';
 import { Toast } from './Toast';
+import WishlistButton from './WishlistButton';
 import type { Product } from '@/types';
 import { useCart } from '@/context/CartContext';
 
@@ -54,6 +55,11 @@ export default function ProductCard({ product }: ProductCardProps) {
               <span className="absolute right-3 top-3 badge bg-ink/80 text-paper">
                 Нет в наличии
               </span>
+            )}
+            {!out && (
+              <div className="absolute right-3 top-3 z-10">
+                <WishlistButton product={product} variant="icon" size="sm" />
+              </div>
             )}
           </div>
         </Link>
