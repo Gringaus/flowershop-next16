@@ -7,6 +7,7 @@ import FeaturedCarousel from '@/components/FeaturedCarousel';
 import TestimonialCarousel from '@/components/TestimonialCarousel';
 import FAQAccordion from '@/components/FAQAccordion';
 import NewsletterSignup from '@/components/NewsletterSignup';
+import { ScrollReveal, StaggerContainer } from '@/components/ScrollReveal';
 import { generateOrganizationJsonLd } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
@@ -50,9 +51,11 @@ export default async function HomePage() {
       {/* Why Choose Us */}
       <section className="bg-cream py-16 md:py-24">
         <div className="mx-auto max-w-6xl px-5">
-          <h2 className="text-center font-display text-3xl font-semibold text-moss md:text-4xl">
-            ✨ Почему выбирают нас
-          </h2>
+          <ScrollReveal>
+            <h2 className="text-center font-display text-3xl font-semibold text-moss md:text-4xl">
+              ✨ Почему выбирают нас
+            </h2>
+          </ScrollReveal>
 
           <div className="mt-12 grid gap-8 md:grid-cols-3">
             {[
@@ -87,14 +90,13 @@ export default async function HomePage() {
                 desc: 'Флористы учитывают пожелания и помогают выбрать идеальный букет.',
               },
             ].map((item, i) => (
-              <div
-                key={i}
-                className="card space-y-3 rounded-xl2 border border-moss/10 bg-paper p-6 text-center shadow-soft transition hover:shadow-lift"
-              >
-                <div className="text-4xl">{item.icon}</div>
-                <h3 className="font-semibold text-moss">{item.title}</h3>
-                <p className="text-sm text-ink/70">{item.desc}</p>
-              </div>
+              <ScrollReveal key={i} delay={i * 0.1} direction="up">
+                <div className="card space-y-3 rounded-xl2 border border-moss/10 bg-paper p-6 text-center shadow-soft transition hover:shadow-lift">
+                  <div className="text-4xl">{item.icon}</div>
+                  <h3 className="font-semibold text-moss">{item.title}</h3>
+                  <p className="text-sm text-ink/70">{item.desc}</p>
+                </div>
+              </ScrollReveal>
             ))}
           </div>
         </div>
