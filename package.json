@@ -5,7 +5,7 @@
   "description": "Интернет-магазин цветов + система управления бизнесом (касса, склад, заказы, аналитика)",
   "scripts": {
     "dev": "next dev",
-    "build": "prisma generate && prisma migrate deploy && next build",
+    "build": "prisma generate && next build",
     "start": "next start",
     "lint": "next lint",
     "db:push": "prisma db push",
