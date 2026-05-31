@@ -5,6 +5,8 @@ import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import AddToCartButton from '@/components/AddToCartButton';
 import ProductCard from '@/components/ProductCard';
+import ProductReviews from '@/components/ProductReviews';
+import ReviewForm from '@/components/ReviewForm';
 import { formatPrice, LOW_STOCK_THRESHOLD } from '@/lib/utils';
 
 export const dynamic = 'force-dynamic';
@@ -97,6 +99,21 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
             </div>
           </section>
         )}
+
+        {/* Reviews Section */}
+        <section className="mt-20 space-y-12">
+          <h2 className="font-display text-2xl font-semibold text-moss">
+            ⭐ Отзывы покупателей
+          </h2>
+          <ProductReviews productId={product.id} />
+
+          {/* Review form - would need order context */}
+          <div className="mt-12 border-t border-ink/10 pt-12">
+            <p className="text-sm text-ink/70 mb-6">
+              💬 Оставить отзыв могут только те, кто заказал этот товар.
+            </p>
+          </div>
+        </section>
       </main>
       <SiteFooter />
     </>

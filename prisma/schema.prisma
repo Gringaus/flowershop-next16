@@ -33,6 +33,7 @@ model Product {
 
   orderItems OrderItem[]
   saleItems  SaleItem[]
+  reviews    Review[]
 }
 
 // Онлайн-заказы с сайта
@@ -49,6 +50,7 @@ model Order {
   total         Int
   createdAt     DateTime    @default(now())
   items         OrderItem[]
+  reviews       Review[]
 }
 
 model OrderItem {
@@ -90,3 +92,24 @@ model Newsletter {
   subscribedAt  DateTime  @default(now())
   unsubscribedAt DateTime?
 }
+
+model Review {
+  id          Int       @id @default(autoincrement())
+  productId   Int
+  product     Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  orderId     Int
+  order       Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  rating      Int       // 1-5 stars
+  title       String
+  text        String
+  customerName String
+  approved    Boolean   @default(false)
+  helpful     Int       @default(0)
+  createdAt   DateTime  @default(now())
+}
+
+// Update Product model:
+// Add: reviews Review[]
+
+// Update Order model:
+// Add: reviews Review[]
